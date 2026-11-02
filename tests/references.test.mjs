@@ -101,3 +101,13 @@ test('no forbidden names (from the local .private-names file)', async (t) => {
     for (const name of names) assert.ok(!text.includes(name.toLowerCase()), `${rel} contains a forbidden name`);
   }
 });
+
+test('preflight installs only what the doctor reports missing, and asks before the browser download', async () => {
+  const text = await read('references/preflight.md');
+  assert.match(text, /install\.npm/, 'preflight must run the doctor\'s install.npm, not a fixed list');
+  assert.match(text, /install\.chromium/);
+  assert.match(text, /install\.differs/);
+  assert.doesNotMatch(text, /npm i -D playwright@\S+ ssim\.js/, 'a fixed install list reinstalls what the site already has');
+  const skill = await read('SKILL.md');
+  assert.doesNotMatch(skill, /Install the measurement tools in the site now, without asking/);
+});

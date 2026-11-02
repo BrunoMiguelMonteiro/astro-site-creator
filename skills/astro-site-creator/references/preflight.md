@@ -25,21 +25,20 @@ Read from it:
 
 - `node.ok` false: stop. Ask the user to install a supported Node. Do not try a version manager without asking.
 - `browser`: no Playwright or no Chromium blocks every visual step (capture, compare). It does not block building.
-- `siteLibraries`: `playwright`, `ssim.js`, `pngjs` are installed in the site, not in the skill. A missing one is installed in the site once the project exists, without asking (section 3).
+- `siteLibraries`: the seven measurement libraries, looked for in the site, not in the skill. `install` turns them into what to do (section 3).
 - `tools.astroMcp`: if found, use it for docs. If not, propose it (step 3).
 - `network.astroDocs` unreachable: you cannot check Astro APIs. Say so and mark G7 not verified; do not answer Astro API questions from memory.
 - `harnessHints`: a hint, not proof. If a capability is unclear, read `harness-notes.md`.
 
 ## 3. Install the measurement tools, propose the rest
 
-The skill's own measurement dev dependencies are part of the build. Install them in the generated site without asking, once the project exists (phase 3): 
+The skill's own measurement dev dependencies are part of the build. Once the project exists (phase 3), run the doctor again in the site and read its `install` block:
 
-```bash
-npm i -D playwright@1.64.1 ssim.js@3.5.0 pngjs@7.0.0 @axe-core/playwright@4.14.0 lighthouse@13.6.0 @astrojs/check typescript
-npx playwright install chromium
-```
+- `install.npm`: the command for the libraries that are missing, at the tested versions. Run it without asking. `null` means none is missing: install nothing. Waiting for a yes leaves G2 to G6 unrun.
+- `install.differs`: libraries the site already has at a version other than the tested one. Keep them: never reinstall, upgrade or downgrade a package the site has. List each in the report with both versions. If a script then fails on that version, report the gate as not verified with the reason and ask the user before changing the version.
+- `install.chromium`: the browser download, when Chromium is missing. It goes to the folder in `where`, shared by every project on this machine, so it is outside the project: put it in the table below and ask. Declined: the visual steps and G2 stay not verified. `null` means Chromium is already there, or the doctor could not look (`unknown`): install nothing.
 
-Record each with `state.mjs tool` and list them in the report. Waiting for a yes to install them leaves G2 to G6 unrun.
+Record each library with `state.mjs tool` at the version the site has, and list them in the report.
 
 Ask first for everything else: MCP servers, other skills, global installs, accounts and anything outside the project folder. Present one table: tool, what it is for, where it comes from, what it changes, scope (`project` or `user`). Prefer project scope. Minimum proposal: the Astro docs MCP. Add the Figma MCP only for a Figma source. Anything a third party published (skills, MCP servers, npm packages beyond the list) goes through the trust rule in `astro-docs-first.md`.
 

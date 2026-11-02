@@ -13,7 +13,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
 import { EXIT, emit, isMain } from './lib/contract.mjs';
-import { packageAt } from './lib/deps.mjs';
+import { MEASUREMENT_LIBRARIES, packageAt } from './lib/deps.mjs';
 
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const execFileAsync = promisify(execFile);
@@ -23,7 +23,7 @@ const NETWORK_TIMEOUT_MS = 3000;
 const SKILL_DIRS = ['.agents/skills', '.claude/skills', '.github/skills', '.gemini/skills', '.opencode/skills'];
 const ARGS = ['--version'];
 const CLIS = ['astro', 'claude', 'codex', 'gemini', 'opencode'];
-const SITE_LIBRARIES = ['playwright', 'ssim.js', 'pngjs'];
+const SITE_LIBRARIES = Object.keys(MEASUREMENT_LIBRARIES);
 const NETWORK = {
   astroDocs: 'https://docs.astro.build/',
   pagespeed: 'https://www.googleapis.com/discovery/v1/apis/pagespeedonline/v5/rest',
@@ -93,6 +93,24 @@ async function detectPlaywright(bases, home) {
     }
   }
   return { status: unreadable ? 'unknown' : 'missing' };
+}
+
+// What to install for the measurements: only what is missing. A library the site already has stays at
+// its version, and one that differs from the tested pin is reported, never reinstalled. The browser goes
+// to a shared folder outside the project, so it is a proposal with that folder, and never on `unknown`.
+export function installPlan(siteLibraries, chromium, browsersWhere) {
+  const missing = SITE_LIBRARIES.filter((name) => siteLibraries[name].status === 'missing');
+  const differs = SITE_LIBRARIES
+    .filter((name) => siteLibraries[name].status === 'found' && MEASUREMENT_LIBRARIES[name]
+      && siteLibraries[name].version !== MEASUREMENT_LIBRARIES[name])
+    .map((name) => ({ name, version: siteLibraries[name].version, tested: MEASUREMENT_LIBRARIES[name] }));
+  const spec = (name) => (MEASUREMENT_LIBRARIES[name] ? `${name}@${MEASUREMENT_LIBRARIES[name]}` : name);
+  return {
+    npm: missing.length ? `npm i -D ${missing.map(spec).join(' ')}` : null,
+    differs,
+    chromium: chromium.status === 'missing' && browsersWhere
+      ? { command: 'npx playwright install chromium', where: browsersWhere } : null,
+  };
 }
 
 function browsersDir({ env, home, platform }) {
@@ -301,6 +319,7 @@ export async function doctor({
     return [name, where ? { ...found, where: tilde(where, home) } : found];
   }));
 
+  const browsers = browsersDir({ env, home, platform });
   const clis = Object.fromEntries(CLIS.map((cli, i) => [cli, cliResults[i]]));
   if (clis.astro.status !== 'found' && localAstro) clis.astro = localAstro;
 
@@ -313,6 +332,7 @@ export async function doctor({
     git,
     browser: { playwright, chromium },
     siteLibraries,
+    install: installPlan(siteLibraries, chromium, browsers && tilde(browsers, home)),
     clis,
     harnessHints: hints,
     tools: Object.fromEntries(Object.keys(TOOLS).map((key) => [key, detectTool(key, { configs, skillRoots, home, unscanned })])),

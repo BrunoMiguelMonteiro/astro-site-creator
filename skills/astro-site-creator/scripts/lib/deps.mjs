@@ -7,6 +7,10 @@ import { dirname, join, resolve } from 'node:path';
 
 const PINNED = { playwright: '1.64.1', 'ssim.js': '3.5.0', pngjs: '7.0.0', '@axe-core/playwright': '4.14.0', lighthouse: '13.6.0' };
 
+// Every measurement library the skill installs in the site, with the version its scripts were tested on
+// (null: no pin, any version the site has will do).
+export const MEASUREMENT_LIBRARIES = { ...PINNED, '@astrojs/check': null, typescript: null };
+
 export class MissingDependency extends Error {
   constructor(names) {
     const specs = names.map((name) => `${name}@${PINNED[name]}`).join(' ');

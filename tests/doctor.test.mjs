@@ -183,18 +183,75 @@ test('doctor never fails when offline and a missing tool is not a failure', asyn
   assert.deepEqual(Object.keys(report.browser).sort(), ['chromium', 'playwright']);
 });
 
-test('doctor reports whether the script dependencies resolve from the site', async () => {
+const ALL_MISSING = 'npm i -D playwright@1.64.1 ssim.js@3.5.0 pngjs@7.0.0 @axe-core/playwright@4.14.0 lighthouse@13.6.0 @astrojs/check typescript';
+
+// A package folder with just a package.json, enough for require.resolve('<name>/package.json').
+async function fakePackage(site, name, version) {
+  const dir = join(site, 'node_modules', ...name.split('/'));
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, 'package.json'), JSON.stringify({ name, version }));
+}
+
+test('doctor checks all seven measurement libraries and installs every one when none is there', async () => {
   const { site, home } = await sandbox();
-  const missing = await doctor(baseOptions({ site, home }));
-  assert.deepEqual(missing.siteLibraries, {
-    playwright: { status: 'missing' }, 'ssim.js': { status: 'missing' }, pngjs: { status: 'missing' },
-  });
+  const report = await doctor(baseOptions({ site, home }));
+  assert.deepEqual(Object.keys(report.siteLibraries), [
+    'playwright', 'ssim.js', 'pngjs', '@axe-core/playwright', 'lighthouse', '@astrojs/check', 'typescript',
+  ]);
+  for (const entry of Object.values(report.siteLibraries)) assert.deepEqual(entry, { status: 'missing' });
+  assert.equal(report.install.npm, ALL_MISSING);
+  assert.deepEqual(report.install.differs, []);
+});
+
+test('a library already in the site at the tested version is left out of the install', async () => {
+  const { site, home } = await sandbox();
   await mkdir(join(site, 'node_modules'));
   await symlink(fileURLToPath(new URL('../node_modules/pngjs', import.meta.url)), join(site, 'node_modules', 'pngjs'), 'dir');
   const report = await doctor(baseOptions({ site, home }));
   assert.equal(report.siteLibraries.pngjs.status, 'found');
   assert.equal(report.siteLibraries.pngjs.version, '7.0.0');
   assert.equal(report.siteLibraries['ssim.js'].status, 'missing');
+  assert.doesNotMatch(report.install.npm, /pngjs/);
+  assert.match(report.install.npm, /ssim\.js@3\.5\.0/);
+  assert.deepEqual(report.install.differs, []);
+});
+
+test('a library already in the site at another version is kept, never reinstalled, and reported', async () => {
+  const { site, home } = await sandbox();
+  await fakePackage(site, 'playwright', '1.50.0');
+  await fakePackage(site, 'typescript', '5.4.0');
+  const report = await doctor(baseOptions({ site, home }));
+  assert.doesNotMatch(report.install.npm, / playwright@|typescript/);
+  assert.match(report.install.npm, /@axe-core\/playwright@4\.14\.0/);
+  // typescript has no tested pin, so any version the site has is fine and not reported.
+  assert.deepEqual(report.install.differs, [{ name: 'playwright', version: '1.50.0', tested: '1.64.1' }]);
+});
+
+test('nothing to install when every library is there', async () => {
+  const { site, home } = await sandbox();
+  for (const [name, version] of Object.entries({
+    playwright: '1.64.1', 'ssim.js': '3.5.0', pngjs: '7.0.0', '@axe-core/playwright': '4.14.0',
+    lighthouse: '13.6.0', '@astrojs/check': '0.9.4', typescript: '5.9.3',
+  })) await fakePackage(site, name, version);
+  const report = await doctor(baseOptions({ site, home }));
+  assert.equal(report.install.npm, null);
+  assert.deepEqual(report.install.differs, []);
+});
+
+test('Chromium is proposed only when missing, with the folder outside the project it goes to', async () => {
+  const { site, home } = await sandbox();
+  const missing = await doctor(baseOptions({ site, home }));
+  assert.deepEqual(missing.install.chromium, { command: 'npx playwright install chromium', where: '~/.cache/ms-playwright' });
+
+  await mkdir(join(home, '.cache', 'ms-playwright', 'chromium-1200'), { recursive: true });
+  const found = await doctor(baseOptions({ site, home }));
+  assert.equal(found.browser.chromium.status, 'found');
+  assert.equal(found.install.chromium, null);
+
+  // Unknown is not missing: never propose an install on the strength of it.
+  const unknown = await doctor({ ...baseOptions({ site, home }), env: { PLAYWRIGHT_BROWSERS_PATH: '0' } });
+  assert.equal(unknown.browser.chromium.status, 'unknown');
+  assert.equal(unknown.install.chromium, null);
 });
 
 test('CLI probes ask only for the version, without a shell, with a short timeout', async () => {
