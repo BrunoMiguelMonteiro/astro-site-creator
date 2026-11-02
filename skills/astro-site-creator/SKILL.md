@@ -122,6 +122,19 @@ node <skill>/scripts/state.mjs get --site <site>
 - A state comes back: resume at its `phase`. Read `answers` (including `next-step`), `.site-creator/decisions.md` and `gaps.md`, then run `state.mjs check` to see which gates are stale. Do not ask again what `answers` holds, and do not redo a gate whose measurement is current.
 - No state: start at phase 0.
 
+## Tell the user what you are doing
+
+The user watches your messages while you work, and a full run takes many minutes. Silence between commands reads as stuck. Write every message in the user's language, in plain words. Name a gate by what it checks, with its code after it, in updates and in the report: "accessibility (G2)", never "G2" alone. The names: visual match (G1), accessibility (G2), performance (G3), code (G4), access for AI agents (G5), SEO (G6), decisions and gaps (G7). "Accessibility (G2), code (G4), agent access (G5) and SEO (G6) passed", not "G2, G4, G5 and G6 passed".
+
+Send one or two lines at each of these moments:
+
+- **Starting a phase**: which phase, what you will do in it, and whether it takes more than a minute. "Phase 3 of 8, foundations: I am creating the Astro project, the colour tokens and the CSS. The install takes a few minutes."
+- **Before a step** that takes more than a minute or waits for the user (installs, builds, captures, comparisons, Lighthouse, a question): what it is and why it is needed.
+- **After it**: the result in one line and what comes next. "Build done, 2 pages, no errors. Next: capturing both pages at 3 widths."
+- **When something fails or is skipped**: what, why, and what you do instead.
+
+An update is a sentence, not a report: no tables, no list of gates. The full report (`## Report`) is for when you stop.
+
 ## Phases
 
 A blocked gate or an open gap stops only the work that depends on it; everything else goes on. A gate that cannot run (no browser, no public URL, no docs) is marked with its reason. Open visual gaps do not stop agent access, SEO or G2, G4, G5 and G6 on what exists: build and run them.

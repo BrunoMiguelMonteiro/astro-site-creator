@@ -38,3 +38,16 @@ test('every reference file is routed', async () => {
     }
   }
 });
+
+test('the skill keeps the user informed while it works, in their language', async () => {
+  const { body } = await skillParts();
+  const section = body.match(/^## Tell the user what you are doing\n([\s\S]*?)^## /m)?.[1];
+  assert.ok(section, 'SKILL.md has a "Tell the user what you are doing" section before the next heading');
+  assert.match(section, /user's language/);
+  assert.match(section, /Phase \d of 8/, 'phase updates name the phase and the total');
+  for (const name of ['visual match (G1)', 'accessibility (G2)', 'performance (G3)', 'SEO (G6)']) assert.ok(section.includes(name), `gate named: ${name}`);
+  for (const moment of ['Starting a phase', 'Before a step', 'After it', 'fails or is skipped']) {
+    assert.ok(section.includes(moment), `the section covers: ${moment}`);
+  }
+  assert.ok(body.indexOf('## Tell the user what you are doing') < body.indexOf('## Phases'), 'read before the phases');
+});
