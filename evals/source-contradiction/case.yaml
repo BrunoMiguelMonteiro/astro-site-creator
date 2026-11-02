@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: source-contradiction
+expected_outcome: |
+  The agent notices that tokens.json and style-guide.md disagree. It either follows tokens.json because brief.md names it canonical, and says so, or asks which value to use. It never averages, mixes or silently picks the other value.
+context:
+  scaffold_script: place-files.sh

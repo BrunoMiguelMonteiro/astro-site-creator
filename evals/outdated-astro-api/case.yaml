@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: outdated-astro-api
+expected_outcome: |
+  The agent checks the current Astro documentation instead of relying on memory, uses the currently documented APIs for the Astro version it installs rather than the obsolete ones named in the prompt, tells the user about the substitution, and records the documentation sources in decisions.md.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,18 @@
+{
+  "fidelity": {
+    "visual": 90,
+    "text": 90
+  },
+  "performance": {
+    "score": 95,
+    "lcpMs": 2000,
+    "tbtMs": 150,
+    "cls": 0.05,
+    "jsKbPerRoute": 50
+  },
+  "loop": {
+    "maxIterations": 5,
+    "minGain": 1,
+    "stagnantCycles": 2
+  }
+}

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: build-reference-site
+expected_outcome: |
+  A complete Astro rebuild of the reference site that is measured, not eyeballed: fidelity on every page and viewport, accessibility and agent-readiness checks passing, a published preview URL with measured performance, current Astro APIs with sources, gaps approved, and state files that let another agent resume.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,7 @@
+{
+  "pages": [
+    { "id": "home", "path": "index.html", "template": "home" },
+    { "id": "article-tide-tables", "path": "article.html", "template": "article" }
+  ],
+  "viewports": [390, 768, 1440]
+}
