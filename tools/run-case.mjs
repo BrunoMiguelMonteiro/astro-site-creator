@@ -4,7 +4,7 @@
 // duration, transcript) in --out.
 //
 //   node tools/run-case.mjs <case> --with-skill|--without-skill --out <dir>
-//        [--harness copilot] [--timeout-min 60]
+//        [--harness copilot] [--model claude-opus-5.5] [--timeout-min 60]
 //
 // Exit codes: 0 the harness finished with exit code 0, 1 it failed or timed out,
 // 3 usage error.
@@ -18,11 +18,12 @@ import { EXIT, isMain } from '../skills/astro-site-creator/scripts/lib/contract.
 export const SKILL_NAME = 'astro-site-creator';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const KILL_GRACE_MS = 10_000;
+const DEFAULT_MODEL = 'claude-opus-5.5';
 
 export class UsageError extends Error {}
 
 export function parseArgs(argv) {
-  const out = { caseName: null, harness: 'copilot', withSkill: null, out: null, timeoutMin: 60 };
+  const out = { caseName: null, harness: 'copilot', withSkill: null, out: null, model: DEFAULT_MODEL, timeoutMin: 60 };
   const value = (i, flag) => {
     if (i + 1 >= argv.length) throw new UsageError(`${flag} needs a value`);
     return argv[i + 1];
@@ -34,6 +35,7 @@ export function parseArgs(argv) {
       out.withSkill = a === '--with-skill';
     } else if (a === '--harness') out.harness = value(i++, a);
     else if (a === '--out') out.out = value(i++, a);
+    else if (a === '--model') out.model = value(i++, a);
     else if (a === '--timeout-min') {
       const n = Number(value(i++, a));
       if (!Number.isFinite(n) || n <= 0) throw new UsageError('--timeout-min must be a positive number');
@@ -47,6 +49,7 @@ export function parseArgs(argv) {
   if (out.harness !== 'copilot') throw new UsageError(`unsupported harness "${out.harness}": only copilot is supported`);
   if (out.withSkill === null) throw new UsageError('pass --with-skill or --without-skill');
   if (!out.out) throw new UsageError('missing --out <dir>');
+  if (!/^[a-z0-9][\w.-]*$/i.test(out.model)) throw new UsageError(`invalid model name: ${out.model}`);
   return out;
 }
 
@@ -58,10 +61,10 @@ export function extractPrompt(text) {
   return text.slice(end + 5).trim();
 }
 
-export function buildCommand({ prompt, logDir }) {
+export function buildCommand({ prompt, logDir, model = DEFAULT_MODEL }) {
   return {
     command: 'copilot',
-    args: ['-p', prompt, '--model', 'claude-opus-5.5', '--allow-all', '--no-ask-user',
+    args: ['-p', prompt, '--model', model, '--allow-all', '--no-ask-user',
       '--no-custom-instructions', '--log-dir', logDir, '--output-format', 'json'],
   };
 }
@@ -150,7 +153,7 @@ export async function runCase(args, { repoRoot = REPO_ROOT, home = homedir(), tm
   const logDir = join(out, 'logs');
   await mkdir(logDir, { recursive: true });
   const prompt = extractPrompt(await readFile(join(caseSrc, 'prompt.md'), 'utf8'));
-  const { command, args: commandArgs } = buildCommand({ prompt, logDir });
+  const { command, args: commandArgs } = buildCommand({ prompt, logDir, model: args.model });
   await writeFile(join(out, 'prompt.txt'), prompt);
   await writeFile(join(out, 'command.json'), JSON.stringify({ command, args: commandArgs, cwd: caseDir }, null, 2));
 

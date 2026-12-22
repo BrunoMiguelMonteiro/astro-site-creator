@@ -51,3 +51,20 @@ test('the skill keeps the user informed while it works, in their language', asyn
   }
   assert.ok(body.indexOf('## Tell the user what you are doing') < body.indexOf('## Phases'), 'read before the phases');
 });
+
+test('the routing table gives paths that exist from the skill folder', async () => {
+  const { body } = await skillParts();
+  const table = body.match(/^## If X, read Y\n([\s\S]*?)^## /m)?.[1];
+  assert.ok(table, 'SKILL.md has an "If X, read Y" section');
+  const paths = [...table.matchAll(/`((?:[\w-]+\/)*[\w.-]+\.(?:md|json))`/g)].map((m) => m[1]).filter((p) => !p.startsWith('.'));
+  for (const name of await readdir(join(SKILL, 'references'))) assert.ok(paths.includes(`references/${name}`), `no path to references/${name}`);
+  for (const path of paths.filter((p) => p.includes('/'))) await readFile(join(SKILL, path));
+});
+
+test('the report is defined once, in SKILL.md', async () => {
+  const { body } = await skillParts();
+  assert.match(body, /^## Report$/m);
+  const handoff = await readFile(join(SKILL, 'references/handoff.md'), 'utf8');
+  assert.match(handoff, /`## Report` in `SKILL\.md`/, 'handoff.md points to the one report format');
+  assert.doesNotMatch(handoff, /^\d\. \*\*(What exists|Gates|Fidelity)\*\*/m, 'handoff.md must not carry a second report format');
+});

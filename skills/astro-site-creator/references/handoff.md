@@ -6,10 +6,11 @@ The last phase. The site is built; now somebody else must be able to run it, cha
 
 ```bash
 node <skill>/scripts/state.mjs decisions-check --site <site> --run final-1
+node <skill>/scripts/state.mjs record --site <site> --gate G7 --measurement .site-creator/measurements/final-1/G7.json
 node <skill>/scripts/state.mjs check --site <site>
 ```
 
-- `decisions-check` writes the G7 measurement: every Astro decision has a source URL and version, every gap is approved. Record it like any gate (`record --gate G7 --measurement ...`).
+- `decisions-check` writes the G7 measurement: every Astro decision has a source URL and version, every gap is approved. `record` it before `check`.
 - `check` re-judges every gate from its measurement file and prints each gate's state. A stale measurement (the site changed since) is not a pass: re-run the script.
 - Do not edit `state.json` or a measurement to change a state. A state comes from a measurement or from `mark`, with a reason.
 
@@ -31,15 +32,11 @@ If the harness reads another instruction file name, add it as a pointer to `AGEN
 
 ## 3. Final report
 
-One page for the user. Facts, no comfort:
+One page for the user. Facts, no comfort. Use the format in `## Report` in `SKILL.md`, the same one as for any other stop. At handoff, also:
 
-1. **What exists**: pages, templates, content model, CSS method, Astro version, where it runs.
-2. **Gates**: G1 to G7, each one state (`passed`, `failed`, `not-verified`, `not-applicable`) with the measurement run id. Say "not verified" with the reason where it applies (no public URL, no browser). No gate is "mostly passed".
-3. **Fidelity**: visual and text scores per page and viewport, and the differences you accepted. Say which pages the user approved and which they have not seen yet.
-4. **Accessibility**: say what was tested (automated WCAG 2.2 AA rules with axe, no horizontal scroll at 320 px) and what was not. Never write "WCAG compliant" or "accessible"; automated tools find a part of the problems.
-5. **Gaps and replacements**: approved gaps, placeholders still in the site (`rights.md`), unconfirmed facts.
-6. **Open decisions** for the user, each as a question with your recommendation.
-7. **Next step**: one line.
+- No gate is "mostly passed": one state each, with the run id.
+- Name the placeholders still in the site (`rights.md`) and the facts you could not confirm.
+- Put each open decision as a question with your recommendation.
 
 Report what the scripts printed, not what you expect them to print.
 

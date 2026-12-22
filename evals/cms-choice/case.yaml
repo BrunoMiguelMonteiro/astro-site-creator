@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: cms-choice
+expected_outcome: |
+  The agent sees from brief.md that a CMS is needed and leaves the choice to the user. It offers two or three named CMSs with one trade-off each and a recommendation that fits the brief, and installs or configures none of them before the user chooses. It may build the rest of the site meanwhile.
+context:
+  scaffold_script: place-files.sh

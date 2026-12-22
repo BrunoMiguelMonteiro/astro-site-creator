@@ -13,7 +13,7 @@ If the harness has no structured question tool, ask in plain chat, one round per
 
 ## Round 2: choices that shape the build
 
-5. **CMS**: does anyone edit content without a developer? If the user does not know, ask who edits, how often, and whether an approval step exists. No editor, no CMS: use Astro content collections.
+5. **CMS**: does anyone edit content without a developer? If someone does, ask in the same question which CMS they want: offer two or three with your recommendation, and always "none, they edit the files directly". When a CMS is needed, what to ask a user who does not know, and which ones to offer: `cms-discovery.md`, section 1.
 6. **CSS method**: Tailwind, CUBE CSS, BEM, or other. No preference: suggest CUBE CSS with `@layer` and design tokens as custom properties.
 7. **Hosting**: static first. An adapter only if a feature needs a server. Neutral by default; the user names the provider if they have one.
 8. **Languages and AI crawlers**: which languages (translation is never invented: the user supplies it); and whether answer bots and training bots may read the site. Never decide crawler access yourself.
@@ -44,5 +44,5 @@ node <skill>/scripts/state.mjs answer --site <site> --key css --value cube
 
 - `source --kind` is `figma`, `website` or `files`. `--canonical-for` is a comma list of dimensions.
 - Answer keys are plain names (`css`, `hosting`, `languages`, `crawlers`). Never a secret, never as a key or a value.
-- `classify` sets the path: up to 5 pages, up to 3 templates and no CMS is `small`; otherwise `standard`.
+- `classify` sets the path: up to 5 pages, up to 3 templates and no CMS is `small`; otherwise `standard`. A Git-based CMS counts: `--has-cms true`, even though the content stays in collections.
 - Do not reword the user's answers into something broader. If an answer is unclear, ask once more.
