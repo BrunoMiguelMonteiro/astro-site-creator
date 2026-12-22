@@ -10,8 +10,11 @@ Ask. Do not assume either way. If the user does not know, ask three things: who 
 
 | Answer | Use |
 | --- | --- |
-| One or two editors who are comfortable with files, or content changes a few times a year | Content collections (Markdown, MDX, JSON or YAML in the repo). No CMS. |
-| Non-technical editors, frequent changes, approval steps, or media libraries | A CMS. Ask which one; offer two or three from `cms-registry.md` with the trade-off in one line each. |
+| Only developers edit, one or two editors are comfortable with files, or content changes a few times a year | Content collections (Markdown, MDX, JSON or YAML in the repo). No CMS. |
+| Non-technical editors, and the content is pages, posts and images that can stay in the site's repository | A Git-based CMS: a form editor over the same content collections, where each save is a commit. |
+| Approval roles, large media libraries, or content shared with other sites or apps | A hosted CMS with a content API. |
+
+When a CMS is needed, always ask which one; never pick it for the user. If they have none in mind, offer two or three from the matching table in `cms-registry.md`, one line of trade-off each: who can sign in, whether the site needs a server, what it costs (prices change: read the vendor's page that day). For a static site on GitHub, recommend Pages CMS: it adds no package and no adapter (section 8). The editors' needs and the user's choice win over that.
 
 Record the choice with `state.mjs answer` and the reason in `decisions.md`.
 
@@ -55,3 +58,20 @@ Write local notes in `.site-creator/notes/<cms>.md`. Every claim carries its URL
 ## 7. Credentials
 
 Follow the Secrets section of `privacy-forms.md`: tokens live in environment variables read through `astro:env`, never in the repo, notes or chat.
+
+## 8. Pages CMS: set up
+
+Pages CMS edits the files the site already has, through one `.pages.yml`. Verified 2026-12-22: it works with GitHub repositories only (https://pagescms.org/llms.txt); the hosted app is at https://app.pagescms.org. The vendor's own skill installs with `npx skills add hunvreus/pagescms --skill pages-cms` (https://pagescms.org/docs/quick-start/); propose it like any other (section 3). Without it:
+
+1. Read https://pagescms.org/docs/reference.md and https://pagescms.org/docs/integrations/astro.md. Use only the fields and options documented there.
+2. Read `src/content.config.ts` and a few entries of each collection, an old one and one with images included. Keep every file where it is: no moving, no renaming, no change of format.
+3. Write `.pages.yml` at the root of the Git repository, with paths from that root, even when the site is in a subfolder.
+   - Map **every** frontmatter key the entries and the schema use. A save rewrites the file from the configured fields only, so a key you leave out is lost. If one must stay out of the form, set `settings.content.merge: true`.
+   - Set `filename` to the site's own pattern, for example `'{primary}.md'`. The default starts with a date and would change the URL.
+   - `media.input` is the folder in the repository, `media.output` the prefix written in the entry. Follow one real image through the site to get both right.
+   - A Markdown body is `rich-text`. MDX with imports, expressions or complex props is `code`.
+   - Do not add `actions`, cloud storage or commit settings the user did not ask for. Do not expose code, workflows or configuration files as content.
+4. Check that the YAML parses, that each path exists, that no frontmatter key is missing, and that `npm run build` passes.
+5. Ask the user to review and commit `.pages.yml`. They sign in and install the GitHub App themselves: it gives access to their repository.
+6. Ask the user to open an existing entry in Pages CMS, make a small edit on a test branch, and look at the commit: only that edit may change. Then build. Until this is done, report the editor as not verified.
+7. Write the editing steps in `EDITING.md` (`handoff.md`, section 2). If the host builds on push, tell the editors that saving on the production branch publishes.

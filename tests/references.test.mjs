@@ -111,3 +111,26 @@ test('preflight installs only what the doctor reports missing, and asks before t
   const skill = await read('SKILL.md');
   assert.doesNotMatch(skill, /Install the measurement tools in the site now, without asking/);
 });
+
+test('the interview asks which CMS, and leaves the rule for needing one to cms-discovery.md', async () => {
+  const question = (await read('references/interview.md')).match(/^5\. \*\*CMS\*\*.*$/m)?.[0];
+  assert.ok(question, 'interview question 5 is about the CMS');
+  assert.match(question, /which CMS/, 'the question asks which one, not only whether');
+  assert.match(question, /none, they edit the files directly/, 'no CMS is always one of the options');
+  assert.match(await read('references/interview.md'), /Git-based CMS counts: `--has-cms true`/);
+  assert.match(question, /`cms-discovery\.md`, section 1/);
+  assert.doesNotMatch(question, /No editor, no CMS/, 'a second rule here drifts from cms-discovery.md');
+  assert.match(await read('references/cms-discovery.md'), /Git-based CMS/);
+});
+
+test('the registry lists Git-based CMSs, and the Pages CMS setup protects existing content', async () => {
+  const registry = await read('references/cms-registry.md');
+  for (const name of ['Pages CMS', 'Keystatic', 'Decap CMS', 'TinaCMS']) {
+    assert.match(registry, new RegExp(`^\\| ${name} \\|.*Verified \\d{4}-\\d{2}-\\d{2}.*https://`, 'm'), `${name}: a dated row with a source`);
+  }
+  const setup = (await read('references/cms-discovery.md')).match(/^## 8\. Pages CMS[^\n]*\n([\s\S]*)$/m)?.[1];
+  assert.ok(setup, 'cms-discovery.md has a Pages CMS section');
+  for (const rule of ['https://pagescms.org/docs/reference.md', '.pages.yml', 'settings.content.merge', 'not verified']) {
+    assert.ok(setup.includes(rule), `the setup covers: ${rule}`);
+  }
+});

@@ -38,7 +38,7 @@ Fidelity scores for such a site compare layout with the original. The text will 
 
 ## 4. If the user pushes back
 
-The user chooses what to publish; you choose what to copy. If they want third-party text, logo or images used without permission, say plainly that you will build the structure and leave marked placeholders, and give the table. Do not lecture and do not do the copying.
+The user chooses what to publish; you choose what to copy. If they want third-party text, logo or images used without permission, say plainly that you will build the structure and leave marked placeholders, and give the table. Say it once, do not do the copying, and go on with the build.
 
 ## 5. Before publishing
 

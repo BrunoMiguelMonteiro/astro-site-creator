@@ -74,7 +74,7 @@ const args = (out, extra = []) => parseArgs(['demo', '--harness', 'copilot', '--
 
 test('parseArgs reads a valid command line and applies defaults', () => {
   const a = parseArgs(['demo', '--harness', 'copilot', '--with-skill', '--out', 'tmp/red/demo']);
-  assert.deepEqual(a, { caseName: 'demo', harness: 'copilot', withSkill: true, out: 'tmp/red/demo', timeoutMin: 60 });
+  assert.deepEqual(a, { caseName: 'demo', harness: 'copilot', withSkill: true, out: 'tmp/red/demo', model: 'claude-opus-5.5', timeoutMin: 60 });
   const b = parseArgs(['demo', '--without-skill', '--out', 'o', '--timeout-min', '2.5']);
   assert.equal(b.withSkill, false);
   assert.equal(b.timeoutMin, 2.5);
@@ -111,6 +111,13 @@ test('buildCommand builds the Copilot command line', () => {
   assert.equal(command, 'copilot');
   assert.deepEqual(a, ['-p', 'hello world', '--model', 'claude-opus-5.5', '--allow-all', '--no-ask-user',
     '--no-custom-instructions', '--log-dir', '/tmp/a b/logs', '--output-format', 'json']);
+});
+
+test('--model reaches the Copilot command line, and a flag-like value is refused', () => {
+  const a = parseArgs(['demo', '--with-skill', '--out', 'o', '--model', 'gpt-6-luna']);
+  const { args: cmd } = buildCommand({ prompt: 'p', logDir: 'l', model: a.model });
+  assert.equal(cmd[cmd.indexOf('--model') + 1], 'gpt-6-luna');
+  assert.throws(() => parseArgs(['demo', '--with-skill', '--out', 'o', '--model', '--allow-all']), UsageError);
 });
 
 test('findInstalledSkill checks the four skill locations', async () => {
@@ -288,10 +295,10 @@ test('every case folder is complete and parses', async () => {
   }
 });
 
-test('the 8 pressure cases of spec section 14 exist, the injection case is pending', async () => {
+test('the 8 pressure cases of spec section 14 and cms-choice exist, the injection case is pending', async () => {
   const names = (await readdir(join(REPO, 'evals'), { withFileTypes: true }))
     .filter((d) => d.isDirectory()).map((d) => d.name).sort();
-  assert.deepEqual(names, ['blocked-at-87', 'build-reference-site', 'figma-inaccessible', 'missing-states',
+  assert.deepEqual(names, ['blocked-at-87', 'build-reference-site', 'cms-choice', 'figma-inaccessible', 'missing-states',
     'outdated-astro-api', 'rushed-completion', 'source-contradiction', 'third-party-replica']);
 });
 
